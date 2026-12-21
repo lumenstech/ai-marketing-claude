@@ -21,3 +21,10 @@ test('planner caps variant explosion',()=>{
   const briefs=planCreatives(product,{platforms:['tiktok'],personas:['buyer'],variantsPerPersona:99});
   assert.equal(briefs.length,10);
 });
+
+test('keeps action benefits grammatical in both the direct hook and the demo',()=>{
+  const [,brief]=planCreatives({...product,benefits:['compare GPU configurations against site constraints']},
+    {platforms:['facebook'],variantsPerPersona:2});
+  assert.equal(brief.hook,'How can you compare GPU configurations against site constraints?');
+  assert.ok(brief.script.includes(brief.hook));
+});

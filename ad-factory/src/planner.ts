@@ -2,7 +2,7 @@ import type { CreativeBrief, Platform, ProductInput } from './types.js';
 
 const HOOKS = [
   (p: ProductInput) => `Still dealing with ${p.painPoints[0] ?? 'the old way'}?`,
-  (p: ProductInput) => `What if ${p.benefits[0] ?? p.name} took less effort?`,
+  (p: ProductInput) => `How can you ${p.benefits[0] ?? "get started with " + p.name}?`,
   (p: ProductInput) => `Before you buy another ${p.name}, watch this.`,
   (p: ProductInput) => `The fastest way to improve ${p.benefits[0] ?? 'your result'}.`,
   (p: ProductInput) => `${p.name}: the part nobody shows you.`
