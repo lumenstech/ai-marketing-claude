@@ -5,6 +5,11 @@ import type { PlannedMutation } from './mutation.js';
 export function createRepository(databaseUrl: string) {
   const sql = neon(databaseUrl);
   return {
+    async ownsProduct(brandId: string, slug: string, productId: string) {
+      const rows = await sql`select p.id from adf_product p join adf_brand b on b.id=p.brand_id
+        where p.id=${productId} and p.brand_id=${brandId} and b.slug=${slug}`;
+      return rows.length === 1;
+    },
     async health() { const rows = await sql`select 1 as ok`; return rows[0]?.ok === 1; },
     async upsertBrand(input: { slug: string; name: string; voice?: unknown }) {
       const rows = await sql`insert into adf_brand (slug,name,voice) values (${input.slug},${input.name},${JSON.stringify(input.voice ?? {})}::jsonb) on conflict (slug) do update set name=excluded.name, voice=excluded.voice returning *`;

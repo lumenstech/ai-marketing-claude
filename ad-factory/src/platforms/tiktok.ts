@@ -31,14 +31,16 @@ export class TikTokMetricsProvider {
     if (!response.ok) throw new Error(`tiktok_report_http_${response.status}`);
     const payload: any = await response.json();
     if (payload?.code !== 0) throw new Error(`tiktok_report_error_${payload?.code ?? 'unknown'}`);
-    const metrics = payload?.data?.list?.[0]?.metrics ?? {};
+    const row = payload?.data?.list?.[0];
+    if (!row?.metrics || payload.data.list.length !== 1 || String(row.dimensions?.ad_id) !== adId)
+      throw new Error('tiktok_ambiguous_or_missing_metrics');
+    const metrics = row.metrics;
 
     return {
       impressions: Number(metrics.impressions ?? 0),
       clicks: Number(metrics.clicks ?? 0),
       spend: Number(metrics.spend ?? 0),
-      conversions: Number(metrics.conversion ?? 0),
-      videoViews3s: Number(metrics.video_watched_2s ?? 0)
+      conversions: Number(metrics.conversion ?? 0) // Two-second views are not three-second views.
     };
   }
 }

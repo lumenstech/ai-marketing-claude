@@ -9,7 +9,7 @@ test('promotes a statistically credible challenger with practical lift', () => {
     impressions: 5000,
     clicks: 180,
     spend: 510,
-    conversions: 70,
+    conversions: 80,
     revenue: 2600
   });
   assert.equal(result.outcome, 'challenger_win');
@@ -33,4 +33,10 @@ test('retains control when challenger materially loses', () => {
     revenue: 1100
   });
   assert.equal(result.outcome, 'control_win');
+});
+
+test('50 versus 70 of 5000 misses the existing two-sided 95% threshold', () => {
+  const observed = evaluateExperiment(control, { ...control, conversions: 70, revenue: 2600 });
+  assert.equal(observed.outcome,'inconclusive');
+  assert.ok(observed.confidence > 0.93 && observed.confidence < 0.94);
 });

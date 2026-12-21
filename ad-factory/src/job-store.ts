@@ -3,18 +3,21 @@ import { neon } from '@neondatabase/serverless';
 export function createJobStore(databaseUrl: string) {
   const sql = neon(databaseUrl);
   return {
-    async claimNext(kind = 'generate-image') {
+    async claimNext(brandId: string, brandSlug: string, kind = 'generate-image') {
       const rows = await sql`
         with next as (
-          select id from adf_job
-          where kind=${kind}
-            and (
-              status='queued'
-              or (status='processing' and lease_expires_at < now())
-              or (status='failed' and attempts < 3)
-            )
-          order by created_at asc
-          for update skip locked
+          select j.id from adf_job j
+          join adf_creative c on c.id=j.creative_id and c.status='draft'
+          join adf_brand b on b.id=c.brand_id and b.id=${brandId} and b.slug=${brandSlug}
+          join adf_product p on p.id=c.product_id and p.brand_id=b.id
+          where j.kind=${kind} and j.attempts < 3
+            and j.payload->>'brandId'=b.id::text and j.payload->>'brandSlug'=b.slug
+            and j.payload->>'creativeId'=c.id::text and j.payload->>'productId'=p.id::text
+            and j.payload->'brief'=c.brief and c.brief#>>'{product,id}'=p.id::text
+            and c.brief#>>'{product,brandId}'=b.id::text
+            and j.status='queued'
+          order by j.created_at asc
+          for update of j skip locked
           limit 1
         )
         update adf_job j

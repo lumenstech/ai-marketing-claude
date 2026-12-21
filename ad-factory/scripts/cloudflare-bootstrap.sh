@@ -42,7 +42,7 @@ put_secret_if_present() {
 
 put_secret_if_present DATABASE_URL
 put_secret_if_present GEMINI_API_KEY
-put_secret_if_present AD_FACTORY_TOKEN
+put_secret_if_present AD_FACTORY_GRANTS
 
 if [ -n "${NANO_BANANA_MODEL:-}" ]; then
   printf '%s' "$NANO_BANANA_MODEL" | npx wrangler secret put NANO_BANANA_MODEL

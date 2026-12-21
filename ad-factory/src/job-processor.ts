@@ -1,3 +1,4 @@
+import { uuid } from './pilot.js';
 import { createRepository } from './db.js';
 import { createJobStore } from './job-store.js';
 import { NanoBananaProvider } from './nano-banana.js';
@@ -6,6 +7,9 @@ import type { CreativeBrief } from './types.js';
 
 export interface GenerationEnv {
   DATABASE_URL: string;
+  GENERATION_ENABLED?: string;
+  GENERATION_BRAND_ID?: string;
+  GENERATION_BRAND_SLUG?: string;
   GEMINI_API_KEY?: string;
   NANO_BANANA_MODEL?: string;
   ASSETS?: ObjectBucket;
@@ -20,6 +24,8 @@ type ImagePayload = {
 };
 
 export async function processImageJobs(env: GenerationEnv, limit = 5) {
+  if (env.GENERATION_ENABLED !== 'true' || !uuid(env.GENERATION_BRAND_ID) || !env.GENERATION_BRAND_SLUG)
+    return { processed: 0, skipped: 'generation_disabled' };
   if (!env.GEMINI_API_KEY) return { processed: 0, skipped: 'nano_banana_not_configured' };
   if (!env.ASSETS) return { processed: 0, skipped: 'asset_storage_not_configured' };
 
@@ -30,7 +36,7 @@ export async function processImageJobs(env: GenerationEnv, limit = 5) {
   const count = Math.max(1, Math.min(limit, 20));
 
   for (let i = 0; i < count; i++) {
-    const job = await jobs.claimNext('generate-image');
+    const job = await jobs.claimNext(env.GENERATION_BRAND_ID, env.GENERATION_BRAND_SLUG);
     if (!job) break;
     try {
       const payload = job.payload as ImagePayload;
@@ -53,7 +59,7 @@ export async function processImageJobs(env: GenerationEnv, limit = 5) {
       await jobs.complete(job.id, { assetId: asset.id, creativeId: payload.creativeId });
       results.push({ jobId: job.id, creativeId: payload.creativeId, assetId: asset.id, status: 'completed' });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'generation_failed';
+      const message = 'generation_requires_review';
       await jobs.fail(job.id, message);
       results.push({ jobId: job.id, status: 'failed', error: message });
     }

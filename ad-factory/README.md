@@ -2,7 +2,39 @@
 
 Owned creative-production infrastructure for short-form advertising.
 
-## Primary flow
+## Read-only portfolio pilot
+
+The Worker rejects the former global key. Configure a dedicated read-only database role
+and set the Worker secret `AD_FACTORY_GRANTS` to a JSON array. Each element has
+`brandId` (existing lowercase adf_brand UUID), `brandSlug` (exact database slug,
+for example `partwall`, `data-gear` or `servicefixes`), `role` and `tokenSha256`
+(lowercase SHA-256 hex of a unique, randomly generated 32-byte base64url bearer token).
+Use a different token for each grant. Never put tokens in query strings.
+Reject duplicate token bindings. Rotate callers by issuing a new grant and revoking the old one.
+
+The `pilot` role only reads `GET /v1/pilot?brandId=<uuid>&creativeId=<uuid>`
+with `Authorization: Bearer <token>`. See [synthetic response](test/fixtures/partwall-pilot.json).
+An unknown or inaccessible creative returns 404. The result exposes one latest observed
+snapshot per publication, ordered by capture time and snapshot ID. Repeated reads
+replace that publication's previous snapshot. Never sum snapshots across reads.
+Null means unknown. Currency comes from snapshot raw.currency and must be independently
+confirmed before combining monetary amounts. Platform revenue is an ad-platform estimate.
+Use the invoicing system for collections, refunds and net revenue.
+
+The `reader` role additionally permits brand-filtered library reads. The `planner`
+role also permits in-memory /v1/plan requests. Writing drafts via /v1/factory/run
+requires a planner, a matching stored product, a writer database role and
+DRAFT_WRITES_ENABLED=true. The pilot does not enqueue generation. Direct raw mutation,
+metric injection, scoring, experiment promotion and provider endpoints are closed.
+The legacy inactive n8n sample is incompatible with this pilot.
+
+Keep GENERATION_ENABLED=false. A separate generation deployment would need an
+explicit GENERATION_BRAND_ID, GENERATION_BRAND_SLUG, reviewed queued jobs and
+provider configuration. Inspect failed and expired jobs against provider and R2
+receipts before manual requeue to avoid duplicate charges. No automatic retry.
+Do not run bootstrap as part of the pilot. It creates resources and deploys.
+
+## Core modules
 
 `Product -> planner -> persisted creative variants -> generation jobs -> Nano Banana -> R2 -> Neon creative library`
 
@@ -23,7 +55,7 @@ Meta, TikTok, OAuth and paid publishing are not dependencies of the production p
 - Credential-free product-to-creative planner.
 - `POST /v1/factory/run` batch planning/persistence/job creation.
 - Creative library endpoints.
-- Claim-safe generation jobs with five-minute leases and bounded retries.
+- Brand-scoped job claims with five-minute leases. Failed or expired jobs require review before requeue.
 - Scheduled Worker processor every five minutes.
 - Nano Banana generation and R2 persistence.
 - Creative/asset linkage in Neon.
@@ -38,7 +70,7 @@ Required for the full generation path:
 
 - `DATABASE_URL`
 - `GEMINI_API_KEY`
-- `AD_FACTORY_TOKEN`
+- `AD_FACTORY_GRANTS`
 
 Optional:
 
@@ -61,7 +93,7 @@ npm run cf:bootstrap
 
 1. verifies the machine is already authenticated with Wrangler;
 2. creates the production/development R2 buckets if missing;
-3. copies `DATABASE_URL`, `GEMINI_API_KEY` and `AD_FACTORY_TOKEN` from existing shell environment variables only when they are already present;
+3. copies `DATABASE_URL`, `GEMINI_API_KEY` and `AD_FACTORY_GRANTS` from existing shell environment variables only when they are already present;
 4. runs a Wrangler dry-run;
 5. deploys the Worker.
 
