@@ -19,9 +19,13 @@ export function createRepository(databaseUrl: string) {
       const rows = await sql`insert into adf_product (brand_id,external_key,name,description,benefits,pain_points,objections,offer,source) values (${input.brandId},${input.externalKey ?? null},${input.name},${input.description ?? ''},${JSON.stringify(input.benefits ?? [])}::jsonb,${JSON.stringify(input.painPoints ?? [])}::jsonb,${JSON.stringify(input.objections ?? [])}::jsonb,${JSON.stringify(input.offer ?? {})}::jsonb,${JSON.stringify(input.source ?? {})}::jsonb) on conflict (brand_id,external_key) do update set name=excluded.name,description=excluded.description,benefits=excluded.benefits,pain_points=excluded.pain_points,objections=excluded.objections,offer=excluded.offer,source=excluded.source,updated_at=now() returning *`;
       return rows[0];
     },
-    async createCreative(input: { brandId:string; productId:string; brief:CreativeBrief; parentCreativeId?:string; generation?:number }) {
+    async createCreative(input: { id:string; brandId:string; productId:string; brief:CreativeBrief; parentCreativeId?:string; generation?:number }) {
       const b=input.brief;
-      const rows=await sql`insert into adf_creative (brand_id,product_id,parent_creative_id,platform,persona,hook,angle,cta,script,brief,generation) values (${input.brandId},${input.productId},${input.parentCreativeId ?? null},${b.platform},${b.persona},${b.hook},${b.angle},${b.cta},${b.script},${JSON.stringify(b)}::jsonb,${input.generation ?? 0}) returning *`;
+      const rows=await sql`insert into adf_creative (id,brand_id,product_id,parent_creative_id,platform,persona,hook,angle,cta,script,brief,generation) values (${input.id},${input.brandId},${input.productId},${input.parentCreativeId ?? null},${b.platform},${b.persona},${b.hook},${b.angle},${b.cta},${b.script},${JSON.stringify(b)}::jsonb,${input.generation ?? 0}) on conflict (id) do update set id=excluded.id
+        where adf_creative.brand_id=excluded.brand_id and adf_creative.product_id=excluded.product_id
+          and adf_creative.brief=excluded.brief and adf_creative.parent_creative_id is null
+        returning *`;
+      if (!rows[0]) throw Error('draft_identity_conflict');
       return rows[0];
     },
     async getCreative(id:string) {

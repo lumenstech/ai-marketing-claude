@@ -1,0 +1,25 @@
+name: Ad Factory offline checks
+on:
+  pull_request:
+    paths:
+      - 'ad-factory/**'
+      - '.github/workflows/ad-factory-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ad-factory
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test

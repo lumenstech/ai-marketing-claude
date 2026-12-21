@@ -105,3 +105,11 @@ It never prints secret values and does not ask the operator to type credentials 
 - Synthetic testimonials and unsupported product claims are prohibited by the creative/mutation design.
 - Linah calls remain disabled until its official API and output-rights terms are verified.
 - Provider secrets stay outside Git.
+
+## Replay handling
+
+The factory derives draft IDs from the complete brief, including the brand and product.
+Equivalent object key order and duplicate variants reuse a single draft. A changed
+brief receives a different ID. Existing random-ID drafts predate this convention.
+Review them before enabling writes. Generation requires explicit opt-in in trusted
+code and remains unavailable to HTTP callers. Retain old jobs for reconciliation.
